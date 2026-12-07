@@ -23,36 +23,25 @@ git clone https://github.com/NTDQuynh0709/Ptpm_web_an_toan.git
 cd Ptpm_web_an_toan
 ```
 
-## 2. Mỗi lần làm một việc mới
+## 2. Làm việc – cả nhóm dùng chung một nhánh `main`
+
+Không chia nhánh, không tạo Pull Request. Mỗi lần làm:
 
 ```bash
-git checkout dev
-git pull                                  # lấy code mới nhất của nhóm
-git checkout -b feature/<ten-viec>        # vd: feature/fail2ban, feature/attack-script
+git checkout main
+git pull                                  # lấy code mới nhất của nhóm TRƯỚC khi làm
 ```
 
-Làm việc, rồi commit **thường xuyên, mỗi lần một thay đổi nhỏ**:
+Làm xong file nào thì commit file đó (**mỗi file một commit**), rồi đẩy lên:
 
 ```bash
-git add <file vừa sửa>
+git add <file vừa làm>
 git commit -m "Mô tả ngắn việc đã làm"
-git push -u origin feature/<ten-viec>     # lần đầu; các lần sau chỉ cần: git push
+git pull                                  # lấy thay đổi người khác vừa đẩy
+git push
 ```
 
-## 3. Gộp vào nhánh dev
-
-1. Lên GitHub, bấm **Compare & pull request**, chọn `base: dev` ← `compare: feature/<ten-viec>`.
-2. Ghi rõ đã làm gì, cách kiểm tra.
-3. Người review: Linh review của Quỳnh; Quỳnh review của Linh và Nhung.
-4. Quỳnh merge sau khi review xong.
-
-## Phân chia nhánh gợi ý
-
-| Người | Nhánh |
-|---|---|
-| Linh | `feature/middleware`, `docs/bao-cao` |
-| Quỳnh | `feature/app-vulnerable`, `feature/fail2ban` |
-| Nhung | `feature/logger`, `feature/attack-script`, `feature/readme` |
+Nếu `git push` báo lỗi `rejected`: chạy `git pull` rồi `git push` lại.
 
 ## Lưu ý
 
