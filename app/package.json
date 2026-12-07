@@ -1,0 +1,13 @@
+{
+  "name": "securelogin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Demo phát hiện và ngăn chặn tấn công brute-force",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "bcryptjs": "2.4.3",
+    "express": "4.21.2"
+  }
+}
