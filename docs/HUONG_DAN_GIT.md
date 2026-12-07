@@ -1,6 +1,6 @@
 # Hướng dẫn làm việc với Git cho nhóm
 
-Repo: https://github.com/Klinh-06/PTPM
+Repo: https://github.com/NTDQuynh0709/Ptpm_web_an_toan
 
 Mỗi người **tự commit phần việc của mình bằng tài khoản GitHub của mình**,
 để lịch sử commit thể hiện đúng ai làm phần nào.
@@ -19,8 +19,8 @@ git config --global user.email "email-github-cua-ban@example.com"
 4. Tải repo về máy:
 
 ```bash
-git clone https://github.com/Klinh-06/PTPM.git
-cd PTPM
+git clone https://github.com/NTDQuynh0709/Ptpm_web_an_toan.git
+cd Ptpm_web_an_toan
 ```
 
 ## 2. Mỗi lần làm một việc mới
