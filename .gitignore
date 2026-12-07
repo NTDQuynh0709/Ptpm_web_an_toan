@@ -1,0 +1,22 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Bí mật / cấu hình cục bộ
+.env
+.env.*
+!.env.example
+
+# Log, dữ liệu chạy thử
+*.log
+*.sqlite
+*.db
+
+# Wordlist lớn (chỉ commit wordlist mẫu nhỏ)
+attack/wordlists/*.txt
+!attack/wordlists/sample*.txt
+
+# File tạm của Word / hệ điều hành
+~$*
+.DS_Store
+Thumbs.db
