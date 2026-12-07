@@ -32,6 +32,6 @@ docs/                Báo cáo, slide, ảnh minh họa, hướng dẫn Git
 
 Xem [docs/HUONG_DAN_GIT.md](docs/HUONG_DAN_GIT.md).
 
-- `main`: bản ổn định để demo
-- `dev`: nhánh tích hợp
-- `feature/<tên-việc>`: mỗi việc một nhánh, tạo Pull Request vào `dev`
+- Cả nhóm làm chung trên nhánh `main`, không chia nhánh, không cần Pull Request.
+- Luôn `git pull` trước khi làm và trước khi `git push`.
+- Mỗi file một commit, mỗi người commit bằng tài khoản GitHub của mình.
