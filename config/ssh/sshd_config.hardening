@@ -1,0 +1,5 @@
+# Cấu hình SSH an toàn 
+# TODO: PasswordAuthentication no
+# TODO: MaxAuthTries 3
+# TODO: PermitRootLogin no
+# TODO: ghi chú ngắn vì sao mỗi dòng giúp chống brute-force SSH
