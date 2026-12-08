@@ -1,0 +1,4 @@
+# Jail fail2ban – Quỳnh phụ trách.
+# TODO: [sshd]         maxretry 3, findtime 10m, bantime 1h
+# TODO: [nodejs-login] filter nodejs-login, logpath = đường dẫn LOG_FILE của ứng dụng,
+#                      maxretry 5, findtime 15m, bantime 30m, bantime.increment = true
