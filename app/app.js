@@ -1,6 +1,6 @@
 'use strict';
 
-// Ứng dụng Express chính – Quỳnh phụ trách. Xem GIAO_VIEC.md mục 1.
+// Ứng dụng Express chính 
 
 const express = require('express');
 
