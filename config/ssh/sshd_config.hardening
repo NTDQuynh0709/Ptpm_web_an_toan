@@ -1,5 +1,29 @@
-# Cấu hình SSH an toàn 
-# TODO: PasswordAuthentication no
-# TODO: MaxAuthTries 3
-# TODO: PermitRootLogin no
-# TODO: ghi chú ngắn vì sao mỗi dòng giúp chống brute-force SSH
+# Cấu hình SSH an toàn – chống brute-force mật khẩu SSH
+# Thêm/sửa các dòng dưới đây trong /etc/ssh/sshd_config, rồi:
+#   sudo sshd -t && sudo systemctl restart ssh
+#
+# CẢNH BÁO: tạo và thử đăng nhập bằng SSH key TRƯỚC khi tắt PasswordAuthentication,
+# nếu không sẽ tự khóa mình khỏi máy chủ.
+#
+# Khi demo kịch bản 3 (Hydra tấn công SSH để fail2ban chặn), tạm để
+# PasswordAuthentication yes; sau đó bật cấu hình này để so sánh.
+
+# Không cho đăng nhập trực tiếp bằng root: kẻ tấn công không dò được tài khoản quyền cao nhất
+PermitRootLogin no
+
+# Tắt đăng nhập bằng mật khẩu, chỉ dùng SSH key: brute-force mật khẩu trở nên vô nghĩa
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+
+# Mỗi kết nối chỉ được thử tối đa 3 lần rồi bị ngắt
+MaxAuthTries 3
+
+# Chỉ chờ 30 giây để đăng nhập, tránh giữ kết nối treo
+LoginGraceTime 30
+
+# Giới hạn số kết nối chưa đăng nhập cùng lúc (chống mở hàng loạt kết nối dò mật khẩu)
+MaxStartups 10:30:60
+
+# Chỉ cho phép tài khoản demo đăng nhập (thay bằng tên tài khoản thật trên máy ảo)
+# AllowUsers demo
