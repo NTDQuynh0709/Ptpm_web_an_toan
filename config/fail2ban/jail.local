@@ -1,4 +1,33 @@
-# Jail fail2ban – Quỳnh phụ trách.
-# TODO: [sshd]         maxretry 3, findtime 10m, bantime 1h
-# TODO: [nodejs-login] filter nodejs-login, logpath = đường dẫn LOG_FILE của ứng dụng,
-#                      maxretry 5, findtime 15m, bantime 30m, bantime.increment = true
+# Jail fail2ban cho SecureLogin
+# Đặt file vào /etc/fail2ban/jail.local, rồi:
+#   sudo systemctl restart fail2ban
+#   sudo fail2ban-client status sshd
+#   sudo fail2ban-client status nodejs-login
+# Gỡ chặn một IP khi demo xong:
+#   sudo fail2ban-client set nodejs-login unbanip <IP>
+
+[DEFAULT]
+# Không bao giờ chặn chính máy chủ
+ignoreip = 127.0.0.1/8 ::1
+banaction = iptables-multiport
+# Tái phạm thì thời gian chặn tăng dần (30m, 1h, 2h, ...), tối đa 1 tuần
+bantime.increment = true
+bantime.maxtime   = 1w
+
+[sshd]
+enabled  = true
+port     = ssh
+logpath  = %(sshd_log)s
+maxretry = 3
+findtime = 10m
+bantime  = 1h
+
+[nodejs-login]
+enabled  = true
+port     = http,https
+filter   = nodejs-login
+# Chạy ứng dụng với LOG_FILE=/var/log/securelogin/app.log để log ghi đúng file này
+logpath  = /var/log/securelogin/app.log
+maxretry = 5
+findtime = 15m
+bantime  = 30m
