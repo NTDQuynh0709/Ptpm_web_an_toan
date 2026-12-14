@@ -58,7 +58,7 @@ npm start
 | `POST /vulnerable/login` | Có lỗ hổng | Không giới hạn số lần thử, báo riêng “User không tồn tại” / “Sai mật khẩu”, mật khẩu plaintext |
 | `POST /secure/login` | An toàn | Middleware `bruteGuard` (5 lần/IP, 10 lần/tài khoản trong 15 phút, trả 429 + `Retry-After`), bcrypt, thông báo lỗi chung |
 
-Thử nhanh bằng `curl`:
+Thử nhanh bằng `curl` (sau khi `app.js` đã gắn hai route trên):
 
 ```bash
 curl -X POST http://localhost:3000/secure/login \
