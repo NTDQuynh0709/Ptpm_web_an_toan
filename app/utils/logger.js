@@ -1,25 +1,31 @@
 'use strict';
 
-// Module ghi log – Nhung phụ trách. Xem GIAO_VIEC.md mục 1.
-// Middleware và router secure của Linh gọi: logger.info(msg), logger.warn(msg), logger.error(msg)
-//
-// Định dạng mỗi dòng (fail2ban của Quỳnh dựa vào định dạng này):
-//   2026-12-07T10:15:30.123Z WARN LOGIN_FAILED ip=192.168.56.20 user=admin
-//
-// TODO: ghi ra cả màn hình và file; file lấy từ process.env.LOG_FILE, mặc định logs/app.log
-// TODO: tự tạo thư mục chứa file log nếu chưa có
-// TODO: giữ nguyên nội dung message, không sửa/cắt
+const fs = require('node:fs');
+const path = require('node:path');
+
+function write(level, message) {
+  // Không biến đổi nội dung message; chỉ chuyển giá trị không phải chuỗi thành chuỗi.
+  const content = typeof message === 'string' ? message : String(message);
+  const line = `${new Date().toISOString()} ${level} ${content}`;
+
+  console.log(line);
+
+  const logFile = process.env.LOG_FILE || path.join('logs', 'app.log');
+  const absolutePath = path.resolve(logFile);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+  fs.appendFileSync(absolutePath, `${line}\n`, { encoding: 'utf8' });
+}
 
 function info(message) {
-  // TODO
+  write('INFO', message);
 }
 
 function warn(message) {
-  // TODO
+  write('WARN', message);
 }
 
 function error(message) {
-  // TODO
+  write('ERROR', message);
 }
 
 module.exports = { info, warn, error };
