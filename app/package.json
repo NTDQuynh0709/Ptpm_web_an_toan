@@ -4,10 +4,15 @@
   "private": true,
   "description": "Demo phát hiện và ngăn chặn tấn công brute-force",
   "scripts": {
+    "start": "node app.js",
+    "seed": "node db/seed.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
     "bcryptjs": "2.4.3",
-    "express": "4.21.2"
+    "express": "4.21.2",
+    "express-session": "^1.18.1",
+    "dotenv": "^16.4.7",
+    "better-sqlite3": "^13.2.0"
   }
 }
