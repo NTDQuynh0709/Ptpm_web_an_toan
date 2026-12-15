@@ -1,0 +1,1 @@
+endpoint,url,threads_requested,requests_processed,found_at_attempt,elapsed_seconds,http_429,blocked_rate,username_enumeration,result
