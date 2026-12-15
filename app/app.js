@@ -1,19 +1,97 @@
 'use strict';
 
-// Ứng dụng Express chính 
+// Ứng dụng Express chính
 
 const express = require('express');
+const session = require('express-session');
+const path = require('path');
+require('dotenv').config();
 
 const app = express();
 
-// TODO: app.set('trust proxy', 1) – để req.ip là IP thật khi chạy sau Nginx
-// TODO: express.json() và express.urlencoded({ extended: false })
-// TODO: express-session, secret lấy từ process.env.SESSION_SECRET
-// TODO: gắn router /vulnerable  (routes/vulnerable.js)
-// TODO: gắn router /secure      (routes/secure.js của Linh – xem cuối GIAO_VIEC.md)
-// TODO: phục vụ các trang trong views/
+// 1. Cấu hình IP khi chạy sau Nginx
+app.set('trust proxy', 1);
 
+// 2. Middleware xử lý dữ liệu
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+
+// 3. Cấu hình Session
+if (!process.env.SESSION_SECRET) {
+    console.warn('Chưa đặt SESSION_SECRET trong file .env – đang dùng khóa tạm, chỉ dùng khi chạy thử trên máy.');
+}
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'khoa-tam-chi-dung-khi-chay-thu',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 60 * 1000
+    }
+}));
+
+// 4. Router Vulnerable
+app.use('/vulnerable', require('./routes/vulnerable'));
+
+// 5. Router Secure (middleware chống brute-force của Linh)
+const db = require('./db');
+const logger = require('./utils/logger');
+const { MemoryStore } = require('./store/memoryStore');
+const { createBruteGuard } = require('./middleware/bruteGuard');
+const { createSecureRouter } = require('./routes/secure');
+
+const guard = createBruteGuard({ store: new MemoryStore(), logger });
+app.use('/secure', createSecureRouter({ db, guard, logger }));
+
+// 6. Phục vụ giao diện trong views
+app.use(express.static(path.join(__dirname, 'views')));
+
+// 7. Trang chủ -> trang đăng nhập
+app.get('/', (req, res) => {
+    res.redirect('/login.html');
+});
+
+// Thông tin người đang đăng nhập (trang hồ sơ dùng)
+app.get('/api/me', (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ message: 'Chưa đăng nhập' });
+    }
+    res.json({ userId: req.session.userId, username: req.session.username || null });
+});
+
+// Đăng xuất: hủy session trên máy chủ
+app.post('/logout', (req, res, next) => {
+    req.session.destroy(err => {
+        if (err) return next(err);
+        res.clearCookie('connect.sid');
+        res.json({ message: 'Đã đăng xuất' });
+    });
+});
+
+// 8. Xử lý lỗi 404
+app.use((req, res) => {
+    res.status(404).json({
+        message: 'Không tìm thấy đường dẫn'
+    });
+});
+
+// 9. Xử lý lỗi server
+app.use((err, req, res, next) => {
+    console.error(err);
+
+    res.status(500).json({
+        message: 'Lỗi máy chủ'
+    });
+});
+
+// 10. Khởi chạy server
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`SecureLogin chạy tại http://localhost:${PORT}`);
+// Chỉ nghe ở 127.0.0.1 để không ai gọi thẳng cổng 3000 bỏ qua Nginx.
+// Demo trên máy ảo mà máy khác cần gọi thẳng: chạy với HOST=0.0.0.0
+const HOST = process.env.HOST || '127.0.0.1';
+
+app.listen(PORT, HOST, () => {
+    console.log(`SecureLogin chạy tại http://localhost:${PORT}`);
 });
