@@ -1,14 +1,123 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hồ sơ – SecureLogin</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ sơ | SecureLogin</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            margin: 16px;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+            text-align: center;
+        }
+
+        .avatar {
+            width: 85px;
+            height: 85px;
+            background: #dbeafe;
+            color: #2563eb;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            margin: 0 auto 20px;
+        }
+
+        h1 { color: #1e293b; }
+
+        .info {
+            background: #f8fafc;
+            padding: 18px;
+            border-radius: 10px;
+            text-align: left;
+            margin-top: 25px;
+        }
+
+        .info p {
+            color: #475569;
+            margin: 12px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 25px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover { background: #b91c1c; }
+    </style>
 </head>
 <body>
-  <!-- Trang hồ sơ sau khi đăng nhập – Quỳnh phụ trách -->
-  <!-- TODO: hiện tên người dùng đang đăng nhập (lấy từ session) -->
-  <!-- TODO: chưa đăng nhập thì chuyển về trang đăng nhập -->
-  <!-- TODO: nút Đăng xuất -->
+
+<div class="container">
+    <div class="avatar">👤</div>
+
+    <h1>Thông tin tài khoản</h1>
+    <p>Chào mừng bạn đến với SecureLogin</p>
+
+    <div class="info">
+        <p><strong>Username:</strong> <span id="username">...</span></p>
+        <p><strong>Chế độ:</strong> <span id="mode">...</span></p>
+        <p><strong>Trạng thái:</strong> Đăng nhập thành công</p>
+    </div>
+
+    <button onclick="logout()">Đăng xuất</button>
+</div>
+
+<script>
+// Hỏi máy chủ xem có đang đăng nhập không (không tin dữ liệu lưu trên trình duyệt)
+fetch('/api/me', { credentials: 'same-origin' })
+    .then(response => {
+        if (!response.ok) throw new Error('Chưa đăng nhập');
+        return response.json();
+    })
+    .then(me => {
+        const mode = sessionStorage.getItem('mode');
+        document.getElementById('username').textContent =
+            me.username || sessionStorage.getItem('username') || '(không rõ)';
+        document.getElementById('mode').textContent =
+            mode === 'vulnerable' ? 'Vulnerable' : 'Secure';
+    })
+    .catch(() => {
+        window.location.href = '/login.html';
+    });
+
+// Đăng xuất: hủy session trên máy chủ, rồi xóa dữ liệu trên trình duyệt
+async function logout() {
+    try {
+        await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch (error) {
+        // vẫn chuyển về trang đăng nhập
+    }
+    sessionStorage.clear();
+    window.location.href = '/login.html';
+}
+</script>
+
 </body>
 </html>
