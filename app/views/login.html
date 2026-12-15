@@ -1,15 +1,165 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Đăng nhập – SecureLogin</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập | SecureLogin</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            margin: 16px;
+            padding: 38px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            color: #334155;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 13px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover { background: #1d4ed8; }
+
+        .links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        a { color: #2563eb; text-decoration: none; }
+
+        #message {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 14px;
+        }
+    </style>
 </head>
 <body>
-  <!-- Trang đăng nhập – Quỳnh phụ trách -->
-  <!-- TODO: form gồm ô username, password, nút Đăng nhập -->
-  <!-- TODO: chọn gửi tới /vulnerable/login hoặc /secure/login để demo hai bản -->
-  <!-- TODO: hiện thông báo lỗi trả về (401 sai thông tin, 429 bị chặn kèm thời gian chờ) -->
-  <!-- TODO: link sang trang đăng ký -->
+
+<div class="container">
+    <h1>SecureLogin</h1>
+    <p class="subtitle">Đăng nhập vào tài khoản của bạn</p>
+
+    <form id="loginForm">
+        <label>Chế độ đăng nhập</label>
+        <select id="mode">
+            <option value="secure">Secure (An toàn)</option>
+            <option value="vulnerable">Vulnerable (Có lỗ hổng)</option>
+        </select>
+
+        <label>Tên đăng nhập</label>
+        <input type="text" id="username" required
+               placeholder="Nhập username">
+
+        <label>Mật khẩu</label>
+        <input type="password" id="password" required
+               placeholder="Nhập mật khẩu">
+
+        <button type="submit">Đăng nhập</button>
+    </form>
+
+    <div id="message"></div>
+
+    <div class="links">
+        Chưa có tài khoản?
+        <a href="/register.html">Đăng ký ngay</a>
+    </div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const mode = document.getElementById('mode').value;
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const message = document.getElementById('message');
+
+    try {
+        const response = await fetch(`/${mode}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            message.style.color = 'green';
+            message.textContent = data.message;
+
+            sessionStorage.setItem('username', data.user?.username || username);
+            sessionStorage.setItem('mode', mode);
+
+            setTimeout(() => {
+                window.location.href = '/profile.html';
+            }, 500);
+        } else {
+            message.style.color = 'red';
+            message.textContent = data.message;
+
+            // Bị chặn vì thử quá nhiều lần (bản secure): cho biết phải chờ bao lâu
+            if (response.status === 429 && data.retryAfter) {
+                const minutes = Math.ceil(data.retryAfter / 60);
+                message.textContent += ` (thử lại sau khoảng ${minutes} phút)`;
+            }
+        }
+    } catch (error) {
+        message.style.color = 'red';
+        message.textContent = 'Không thể kết nối máy chủ';
+    }
+});
+</script>
+
 </body>
 </html>
