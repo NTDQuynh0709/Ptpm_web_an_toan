@@ -1,1 +1,2 @@
-requests
+# Các script trong attack/ chỉ dùng thư viện chuẩn của Python 3.10+
+# (urllib, argparse, concurrent.futures, csv), không cần cài thêm gói nào.
