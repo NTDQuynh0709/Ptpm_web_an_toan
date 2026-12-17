@@ -7,8 +7,8 @@
 
 | Phần mềm | Phiên bản | Dùng cho |
 |---|---|---|
-| Node.js | 20 trở lên | Chạy ứng dụng và kiểm thử |
-| Python | 3.10 trở lên | Script tấn công, đo đạc (`attack/`) |
+| Node.js | 22.5 trở lên (khuyên dùng 22 LTS hoặc 24) | Chạy ứng dụng và kiểm thử; dùng `node:sqlite` có sẵn, không cần cài thêm SQLite |
+| Python | 3.10 trở lên | Script tấn công, đo đạc (`attack/`); chỉ dùng thư viện chuẩn |
 | Git | bất kỳ | Tải mã nguồn |
 | Ubuntu Server 22.04 (máy ảo) | – | Nginx, fail2ban, SSH (phần mở rộng) |
 
@@ -18,7 +18,12 @@
 git clone https://github.com/NTDQuynh0709/Ptpm_web_an_toan.git
 cd Ptpm_web_an_toan/app
 npm install
+cp .env.example .env      # rồi điền SESSION_SECRET
+npm run seed              # tạo tài khoản admin cho cả hai phiên bản
 ```
+
+Mật khẩu của `admin` lấy từ dòng 800 của `attack/wordlists/sample-1000.txt`.
+Đổi mật khẩu mẫu thì xóa `app/db/database.sqlite` rồi chạy lại `npm run seed`.
 
 ## Chạy kiểm thử
 
@@ -33,7 +38,7 @@ Bộ kiểm thử dùng `node:test` có sẵn trong Node.js, gồm:
 |---|---|
 | `test/memoryStore.test.js` | Bộ đếm có thời hạn: tăng, giảm, hết hạn, dọn khóa cũ |
 | `test/bruteGuard.test.js` | Chặn sau 5 lần/IP và 10 lần/tài khoản, độ trễ tăng dần, password spraying, tấn công phân tán, người dùng thật không bị chặn nhầm |
-| `test/secure.test.js` | Đăng ký với mật khẩu mạnh, băm bcrypt, thông báo lỗi chung, 20 request song song chỉ 5 request được xử lý, chống chèn dòng log giả |
+| `test/secure.test.js` | Đăng ký với mật khẩu mạnh, băm bcrypt, thông báo lỗi chung, 20 request song song chỉ 5 request được xử lý, chống chèn dòng log giả, đổi session ID sau khi đăng nhập |
 | `test/logger.test.js` | Định dạng dòng log |
 
 ## Chạy ứng dụng
@@ -43,13 +48,20 @@ cd app
 npm start
 ```
 
-Ứng dụng chạy tại http://localhost:3000. Biến môi trường:
+Ứng dụng chạy tại http://localhost:3000. Biến môi trường (đặt trong `app/.env`, xem `app/.env.example`):
 
 | Biến | Ý nghĩa | Mặc định |
 |---|---|---|
 | `PORT` | Cổng chạy ứng dụng | `3000` |
+| `HOST` | Địa chỉ lắng nghe; demo trực tiếp từ máy Kali thì đặt `0.0.0.0` | `127.0.0.1` |
 | `SESSION_SECRET` | Khóa ký session (bắt buộc đặt khi demo) | – |
+| `TRUST_PROXY` | Đặt `1` **chỉ khi** chạy sau Nginx | `0` |
 | `LOG_FILE` | File log cho fail2ban đọc | `logs/app.log` |
+
+> **Vì sao có `TRUST_PROXY`:** ứng dụng lấy IP client từ header `X-Forwarded-For` chỉ khi tin proxy.
+> Nếu luôn tin header này mà request đi thẳng tới ứng dụng, kẻ tấn công gửi `X-Forwarded-For` giả
+> cho mỗi request là đổi được “IP” và vượt qua giới hạn 5 lần/IP. Nginx trong `config/nginx/`
+> ghi đè header này bằng IP thật, nên chỉ bật `TRUST_PROXY=1` khi chạy sau Nginx.
 
 ## Hai phiên bản để so sánh
 
@@ -58,7 +70,7 @@ npm start
 | `POST /vulnerable/login` | Có lỗ hổng | Không giới hạn số lần thử, báo riêng “User không tồn tại” / “Sai mật khẩu”, mật khẩu plaintext |
 | `POST /secure/login` | An toàn | Middleware `bruteGuard` (5 lần/IP, 10 lần/tài khoản trong 15 phút, trả 429 + `Retry-After`), bcrypt, thông báo lỗi chung |
 
-Thử nhanh bằng `curl` (sau khi `app.js` đã gắn hai route trên):
+Thử nhanh bằng `curl`:
 
 ```bash
 curl -X POST http://localhost:3000/secure/login \
@@ -70,9 +82,21 @@ Gửi lệnh trên 6 lần liên tiếp: 5 lần đầu trả `401`, lần thứ
 
 ## Chạy demo tấn công
 
-> Phần này bổ sung khi ứng dụng nền (Quỳnh) và script tấn công (Nhung) hoàn thiện:
-> tạo tài khoản mẫu (`npm run seed`), chạy `attack/brute_force.py`, `attack/spray.py`,
-> `attack/measure.py`, lệnh Hydra trong `attack/HYDRA.md`, cấu hình Nginx và fail2ban trong `config/`.
+Chạy ứng dụng (`npm start`) ở một cửa sổ, rồi mở cửa sổ khác:
+
+```bash
+cd attack
+# So sánh hai phiên bản, lưu kết quả vào results/ket-qua.csv
+python measure.py
+# Tấn công từng phiên bản
+python brute_force.py --url http://localhost:3000/vulnerable/login --user admin --wordlist wordlists/sample-1000.txt
+python brute_force.py --url http://localhost:3000/secure/login --user admin --wordlist wordlists/sample-1000.txt
+```
+
+Bản secure chặn theo IP trong 15 phút: đo lại ngay sẽ bị `429` từ đầu,
+khởi động lại ứng dụng (bộ đếm lưu trong bộ nhớ) hoặc chờ hết 15 phút.
+
+Lệnh Hydra: xem `attack/HYDRA.md`. Nginx, fail2ban, SSH: xem `config/`.
 
 **Chỉ chạy tấn công trong mạng nội bộ của nhóm (localhost / mạng host-only), không tấn công hệ thống thật.**
 
