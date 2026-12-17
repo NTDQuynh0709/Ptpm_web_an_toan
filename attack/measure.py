@@ -49,7 +49,28 @@ def request(url, username, password, timeout):
         return 0, ""
 
 
+def check_enumeration(url, username, timeout):
+    """So sánh phản hồi của username đang kiểm thử và username chắc chắn không tồn tại,
+    cùng một mật khẩu sai. Chạy TRƯỚC khi tấn công, lúc chưa bị giới hạn (429)."""
+    valid_user_status, valid_user_body = request(
+        url, username, "Invalid-User-Enumeration-Check-Only", timeout
+    )
+    fake_user_status, fake_user_body = request(
+        url, "user_that_should_not_exist_987654", "Invalid-User-Enumeration-Check-Only", timeout
+    )
+    if valid_user_status == 429 or fake_user_status == 429:
+        return "Không đủ dữ liệu (429 – chờ hết 15 phút rồi đo lại)"
+    if valid_user_status == 401 and fake_user_status == 401:
+        return "Có" if valid_user_body.strip() != fake_user_body.strip() else "Không"
+    return "Không đủ dữ liệu"
+
+
 def run_endpoint(name, url, username, passwords, timeout, threads):
+    enumeration = check_enumeration(url, username, timeout)
+
+    # Gửi hết wordlist, KHÔNG dừng ở lần 429 đầu tiên: như vậy mới tính được
+    # tỉ lệ request bị chặn và cho thấy kẻ tấn công không tìm ra mật khẩu.
+    # Chỉ dừng khi tìm thấy mật khẩu hoặc mất kết nối.
     start = time.perf_counter()
     statuses, bodies, found_at = [], [], None
 
@@ -61,11 +82,11 @@ def run_endpoint(name, url, username, passwords, timeout, threads):
             if status == 200:
                 found_at = index
                 break
-            if status in (429, 0):
+            if status == 0:
                 break
     else:
         # Chạy theo từng lô tối đa N request để không tạo 1.000 future cùng lúc.
-        # Kết thúc sau lô chứa kết quả đúng hoặc phản hồi rate-limit.
+        # Kết thúc sau lô chứa kết quả đúng hoặc khi mất kết nối.
         with concurrent.futures.ThreadPoolExecutor(max_workers=threads) as pool:
             for offset in range(0, len(passwords), threads):
                 batch = passwords[offset:offset + threads]
@@ -84,31 +105,19 @@ def run_endpoint(name, url, username, passwords, timeout, threads):
                     bodies.append(body)
                     if status == 200 and (found_at is None or index < found_at):
                         found_at = index
-                if found_at is not None or any(x[1] in (429, 0) for x in batch_results):
+                if found_at is not None or any(x[1] == 0 for x in batch_results):
                     break
 
     elapsed = time.perf_counter() - start
     processed = len(statuses)
     blocked = sum(1 for x in statuses if x == 429)
-
-    # Kiểm tra phân biệt username bằng cùng một mật khẩu sai:
-    # so sánh phản hồi của username đang kiểm thử và username chắc chắn không tồn tại.
-    valid_user_status, valid_user_body = request(
-        url, username, "Invalid-User-Enumeration-Check-Only", timeout
-    )
-    fake_user_status, fake_user_body = request(
-        url, "user_that_should_not_exist_987654", "Invalid-User-Enumeration-Check-Only", timeout
-    )
-    if valid_user_status == 429 or fake_user_status == 429:
-        enumeration = "Không đủ dữ liệu (429)"
-    elif valid_user_status == 401 and fake_user_status == 401:
-        enumeration = "Có dấu hiệu" if valid_user_body.strip() != fake_user_body.strip() else "Chưa thấy"
-    else:
-        enumeration = "Không đủ dữ liệu"
+    # Request thật sự được kiểm tra mật khẩu (đúng hoặc sai), không tính request bị chặn
+    checked = sum(1 for x in statuses if x in (200, 401))
 
     return {
         "endpoint": name, "url": url, "threads": threads,
-        "requests_processed": processed,
+        "requests_sent": processed,
+        "passwords_checked": checked,
         "found_at_attempt": found_at or "",
         "elapsed_seconds": round(elapsed, 4),
         "http_429": blocked,
@@ -149,9 +158,9 @@ def main():
         writer.writeheader()
         writer.writerows(results)
 
-    print(f"{'Endpoint':<14} {'Request':>8} {'Lần tìm thấy':>14} {'Thời gian(s)':>14} {'429':>6} {'Tỷ lệ 429':>11} {'Dò username'}")
+    print(f"{'Endpoint':<14} {'Đã gửi':>8} {'Kiểm tra MK':>12} {'Lần tìm thấy':>14} {'Thời gian(s)':>14} {'429':>6} {'Tỷ lệ 429':>11} {'Dò username'}")
     for r in results:
-        print(f"{r['endpoint']:<14} {r['requests_processed']:>8} {str(r['found_at_attempt']):>14} "
+        print(f"{r['endpoint']:<14} {r['requests_sent']:>8} {r['passwords_checked']:>12} {str(r['found_at_attempt']):>14} "
               f"{r['elapsed_seconds']:>14.4f} {r['http_429']:>6} {r['blocked_rate']:>11.2%} "
               f"{r['username_enumeration']}")
     print(f"\nĐã lưu CSV: {output}")
