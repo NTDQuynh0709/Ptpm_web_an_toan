@@ -1,0 +1,3 @@
+﻿endpoint,url,threads,requests_sent,passwords_checked,found_at_attempt,elapsed_seconds,http_429,blocked_rate,username_enumeration,result
+vulnerable,http://127.0.0.1:3000/vulnerable/login,16,800,800,800,0.6801,0,0.0,Có,Tìm thấy
+secure,http://127.0.0.1:3000/secure/login,16,1000,3,,3.0924,997,0.997,Không,Bị chặn
