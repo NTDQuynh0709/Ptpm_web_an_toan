@@ -93,7 +93,10 @@ function createSecureRouter({ db, guard, logger = console, bcryptCost = 12 } = {
       logger.info(`LOGIN_SUCCESS ip=${ip} user=${logUser}`);
 
       const respond = () => {
-        if (req.session) req.session.userId = user.id;
+        if (req.session) {
+          req.session.userId = user.id;
+          req.session.username = user.username; // trang hồ sơ (/api/me) hiển thị tên
+        }
         res.json({ message: 'Đăng nhập thành công', user: { id: user.id, username: user.username } });
       };
       if (req.session && typeof req.session.regenerate === 'function') {

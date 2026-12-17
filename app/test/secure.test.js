@@ -146,3 +146,41 @@ test('route secure', async (t) => {
     assert.equal(r.body.message, GENERIC_LOGIN_ERROR);
   });
 });
+
+test('đăng nhập đúng: đổi session ID và lưu userId, username vào session', async (t) => {
+  const session = require('express-session');
+  const bcrypt = require('bcryptjs');
+  const store = new MemoryStore({ sweepIntervalMs: 0 });
+  const logger = { warn() {}, info() {} };
+  const passwordHash = bcrypt.hashSync(PASSWORD, 4);
+  const db = {
+    async findUserByUsername(u) { return u === 'alice' ? { id: 7, username: 'alice', passwordHash } : null; },
+    async createUser() { throw new Error('không dùng'); },
+  };
+  const guard = createBruteGuard({ store, logger, baseDelayMs: 0 });
+
+  const app = express();
+  app.use(express.json());
+  app.use(session({ secret: 'test-secret', resave: false, saveUninitialized: true }));
+  app.get('/touch', (req, res) => { req.session.visited = true; res.json({}); });
+  app.get('/me', (req, res) => res.json({ userId: req.session.userId, username: req.session.username }));
+  app.use('/secure', createSecureRouter({ db, guard, logger, bcryptCost: 4 }));
+
+  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const cookieOf = (res) => (res.headers.get('set-cookie') || '').split(';')[0];
+
+  const before = cookieOf(await fetch(`${base}/touch`));
+  const login = await fetch(`${base}/secure/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: before },
+    body: JSON.stringify({ username: 'alice', password: PASSWORD }),
+  });
+  assert.equal(login.status, 200);
+  const after = cookieOf(login);
+  assert.ok(after && after !== before, 'session ID phải đổi sau khi đăng nhập (chống session fixation)');
+
+  const me = await (await fetch(`${base}/me`, { headers: { cookie: after } })).json();
+  assert.deepEqual(me, { userId: 7, username: 'alice' });
+});
