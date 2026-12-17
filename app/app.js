@@ -10,7 +10,14 @@ require('dotenv').config();
 const app = express();
 
 // 1. Cấu hình IP khi chạy sau Nginx
-app.set('trust proxy', 1);
+// Chỉ tin header X-Forwarded-For khi thật sự chạy sau Nginx (đặt TRUST_PROXY=1).
+// Nếu luôn bật mà ứng dụng nhận request trực tiếp, kẻ tấn công tự gửi
+// X-Forwarded-For giả cho mỗi request là đổi được "IP" và vượt qua giới hạn
+// 5 lần/IP của bruteGuard.
+const trustProxy = Number(process.env.TRUST_PROXY || 0);
+if (trustProxy > 0) {
+    app.set('trust proxy', trustProxy);
+}
 
 // 2. Middleware xử lý dữ liệu
 app.use(express.json());
