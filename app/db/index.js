@@ -1,11 +1,13 @@
 'use strict';
 
-const Database = require('better-sqlite3');
+// node:sqlite có sẵn trong Node.js 22.5+, không cần cài thêm và không phải biên dịch C++
+// (better-sqlite3 trước đây không cài được trên Node 24/Windows nếu thiếu Visual C++).
+const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 
 // Mở file SQLite
 const dbPath = path.join(__dirname, 'database.sqlite');
-const db = new Database(dbPath);
+const db = new DatabaseSync(dbPath);
 
 // Tạo bảng nếu chưa tồn tại
 db.exec(`
@@ -81,7 +83,15 @@ async function createUser({ username, passwordHash }) {
  * Tìm user trong bảng vulnerable
  */
 async function findVulnUserByUsername(username) {
-    return findVulnUserStmt.get(username) || null;
+    const user = findVulnUserStmt.get(username);
+
+    if (!user) return null;
+
+    return {
+        id: user.id,
+        username: user.username,
+        password: user.password
+    };
 }
 
 /**
