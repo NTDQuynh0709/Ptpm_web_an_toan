@@ -73,7 +73,7 @@ npm start
 Thử nhanh bằng `curl`:
 
 ```bash
-curl -X POST http://localhost:3000/secure/login \
+curl -X POST http://127.0.0.1:3000/secure/login \
   -H "Content-Type: application/json" \
   -d "{\"username\":\"admin\",\"password\":\"sai\"}"
 ```
@@ -89,9 +89,12 @@ cd attack
 # So sánh hai phiên bản, lưu kết quả vào results/ket-qua.csv
 python measure.py
 # Tấn công từng phiên bản
-python brute_force.py --url http://localhost:3000/vulnerable/login --user admin --wordlist wordlists/sample-1000.txt
-python brute_force.py --url http://localhost:3000/secure/login --user admin --wordlist wordlists/sample-1000.txt
+python brute_force.py --url http://127.0.0.1:3000/vulnerable/login --user admin --wordlist wordlists/sample-1000.txt
+python brute_force.py --url http://127.0.0.1:3000/secure/login --user admin --wordlist wordlists/sample-1000.txt
 ```
+
+Dùng `127.0.0.1` thay vì `localhost`: trên Windows, `localhost` thử IPv6 (`::1`) trước,
+mà ứng dụng chỉ nghe ở `127.0.0.1`, nên mỗi request chậm thêm khoảng 2 giây và làm sai số liệu thời gian.
 
 Bản secure chặn theo IP trong 15 phút: đo lại ngay sẽ bị `429` từ đầu,
 khởi động lại ứng dụng (bộ đếm lưu trong bộ nhớ) hoặc chờ hết 15 phút.

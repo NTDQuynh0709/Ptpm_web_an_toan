@@ -129,8 +129,8 @@ def run_endpoint(name, url, username, passwords, timeout, threads):
 
 def main():
     ap = argparse.ArgumentParser(description="Đo so sánh endpoint đăng nhập trên lab nội bộ.")
-    ap.add_argument("--vulnerable", default="http://localhost:3000/vulnerable/login")
-    ap.add_argument("--secure", default="http://localhost:3000/secure/login")
+    ap.add_argument("--vulnerable", default="http://127.0.0.1:3000/vulnerable/login")
+    ap.add_argument("--secure", default="http://127.0.0.1:3000/secure/login")
     ap.add_argument("--user", default="admin")
     ap.add_argument("--wordlist", default="wordlists/sample-1000.txt")
     ap.add_argument("--threads", type=int, default=1, help="Số luồng đồng thời: 1 hoặc 16.")
