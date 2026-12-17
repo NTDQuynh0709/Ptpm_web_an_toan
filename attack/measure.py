@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """So sánh endpoint vulnerable/secure trong lab; xuất CSV kết quả đo."""
 import argparse
+import sys
 import concurrent.futures
 import csv
 import ipaddress
@@ -128,6 +129,9 @@ def run_endpoint(name, url, username, passwords, timeout, threads):
 
 
 def main():
+    # Cửa sổ dòng lệnh Windows mặc định không in được tiếng Việt khi chuyển hướng đầu ra
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Đo so sánh endpoint đăng nhập trên lab nội bộ.")
     ap.add_argument("--vulnerable", default="http://127.0.0.1:3000/vulnerable/login")
     ap.add_argument("--secure", default="http://127.0.0.1:3000/secure/login")

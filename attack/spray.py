@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Password spraying giới hạn trong môi trường lab nội bộ."""
 import argparse
+import sys
 import ipaddress
 import json
 import socket
@@ -48,6 +49,9 @@ def attempt(url, user, password, timeout):
 
 
 def main():
+    # Cửa sổ dòng lệnh Windows mặc định không in được tiếng Việt khi chuyển hướng đầu ra
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Thử một số mật khẩu trên nhiều tài khoản trong lab.")
     ap.add_argument("--url", required=True)
     ap.add_argument("--users", required=True, help="File mỗi dòng một username")

@@ -4,6 +4,7 @@
 Chỉ chấp nhận localhost hoặc địa chỉ IP private. Mặc định chạy tuần tự.
 """
 import argparse
+import sys
 import ipaddress
 import json
 import socket
@@ -55,6 +56,9 @@ def send_attempt(url, username, password, timeout):
 
 
 def main():
+    # Cửa sổ dòng lệnh Windows mặc định không in được tiếng Việt khi chuyển hướng đầu ra
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Kiểm thử đăng nhập bằng wordlist trên lab nội bộ.")
     parser.add_argument("--url", required=True)
     parser.add_argument("--user", required=True)
