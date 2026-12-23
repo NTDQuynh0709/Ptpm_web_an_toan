@@ -4,123 +4,177 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng ký | SecureLogin</title>
-
     <style>
+        :root {
+            --primary: #4f46e5;
+            --ink: #1e293b;
+            --muted: #64748b;
+            --line: #e2e8f0;
+        }
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f1f5f9;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 55%, #ecfeff 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
+            padding: 16px;
         }
 
-        .container {
-            background: white;
+        .card {
+            background: #fff;
             width: 100%;
-            max-width: 400px;
-            margin: 16px;
-            padding: 38px;
-            border-radius: 16px;
-            box-shadow: 0 8px 30px rgba(0,0,0,.08);
+            max-width: 410px;
+            padding: 40px 36px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            box-shadow: 0 18px 50px rgba(30, 41, 59, .12);
         }
 
-        h1 {
-            text-align: center;
-            color: #1e293b;
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
         }
+        .brand .shield {
+            width: 44px; height: 44px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-radius: 12px;
+            font-size: 22px;
+            box-shadow: 0 6px 16px rgba(79, 70, 229, .35);
+        }
+        .brand h1 { margin: 0; font-size: 23px; color: var(--ink); }
 
         .subtitle {
             text-align: center;
-            color: #64748b;
-            margin-bottom: 25px;
+            color: var(--muted);
+            margin: 6px 0 24px;
+            font-size: 14px;
         }
 
         label {
             display: block;
-            margin: 15px 0 7px;
-            font-weight: bold;
+            margin: 14px 0 7px;
             color: #334155;
+            font-weight: 600;
+            font-size: 14px;
         }
 
         input, select {
             width: 100%;
-            padding: 12px;
+            padding: 12px 14px;
             border: 1px solid #cbd5e1;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 15px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .15);
         }
 
         button {
             width: 100%;
-            padding: 13px;
             margin-top: 22px;
-            background: #2563eb;
-            color: white;
+            padding: 13px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 16px;
+            font-weight: 600;
             cursor: pointer;
+            transition: transform .08s, box-shadow .15s;
+            box-shadow: 0 8px 20px rgba(79, 70, 229, .28);
         }
+        button:hover { box-shadow: 0 10px 26px rgba(79, 70, 229, .4); }
+        button:active { transform: translateY(1px); }
 
-        button:hover { background: #1d4ed8; }
+        .policy {
+            margin-top: 10px;
+            font-size: 12.5px;
+            color: var(--muted);
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 10px 12px;
+            line-height: 1.6;
+        }
 
         .links {
             text-align: center;
-            margin-top: 20px;
+            margin-top: 22px;
             font-size: 14px;
+            color: var(--muted);
         }
+        a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        a:hover { text-decoration: underline; }
 
-        a { color: #2563eb; text-decoration: none; }
-
-        #message {
+        .msg {
+            margin-top: 16px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 14px;
             text-align: center;
-            margin-top: 15px;
-            font-size: 14px;
+            display: none;
         }
+        .msg.show { display: block; }
+        .msg.ok  { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .msg.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Tạo tài khoản</h1>
+<div class="card">
+    <div class="brand">
+        <div class="shield">🛡️</div>
+        <h1>Tạo tài khoản</h1>
+    </div>
     <p class="subtitle">Tham gia hệ thống SecureLogin</p>
 
     <form id="registerForm">
-
         <label>Chế độ đăng ký</label>
         <select id="mode">
-            <option value="secure">Secure (An toàn)</option>
-            <option value="vulnerable">Vulnerable (Có lỗ hổng)</option>
+            <option value="secure">🔒 Secure (An toàn)</option>
+            <option value="vulnerable">⚠️ Vulnerable (Có lỗ hổng)</option>
         </select>
 
         <label>Tên đăng nhập</label>
-        <input type="text" id="username" required
-               placeholder="Nhập username">
+        <input type="text" id="username" required placeholder="Nhập username" autocomplete="username">
 
         <label>Mật khẩu</label>
-        <input type="password" id="password" required
-               placeholder="Nhập mật khẩu">
+        <input type="password" id="password" required placeholder="Nhập mật khẩu" autocomplete="new-password">
 
         <label>Xác nhận mật khẩu</label>
-        <input type="password" id="confirmPassword" required
-               placeholder="Nhập lại mật khẩu">
+        <input type="password" id="confirmPassword" required placeholder="Nhập lại mật khẩu" autocomplete="new-password">
 
         <button type="submit">Đăng ký</button>
+        <div class="policy">
+            Mật khẩu nên: ít nhất <b>8 ký tự</b>, có cả <b>chữ và số</b>, không quá phổ biến và không chứa tên đăng nhập.
+        </div>
     </form>
 
-    <div id="message"></div>
+    <div id="message" class="msg"></div>
 
     <div class="links">
-        Đã có tài khoản?
-        <a href="/login.html">Đăng nhập</a>
+        Đã có tài khoản? <a href="/login.html">Đăng nhập</a>
     </div>
 </div>
 
 <script>
+function showMsg(text, type) {
+    const m = document.getElementById('message');
+    m.textContent = text;
+    m.className = 'msg show ' + type;
+}
+
 document.getElementById('registerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -128,11 +182,9 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
     const username = document.getElementById('username').value;
     const password = document.getElementById('password').value;
     const confirmPassword = document.getElementById('confirmPassword').value;
-    const message = document.getElementById('message');
 
     if (password !== confirmPassword) {
-        message.style.color = 'red';
-        message.textContent = 'Mật khẩu xác nhận không khớp';
+        showMsg('Mật khẩu xác nhận không khớp', 'err');
         return;
     }
 
@@ -145,23 +197,20 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
         });
 
         const data = await response.json();
-
-        message.style.color = response.ok ? 'green' : 'red';
-        message.textContent = data.message;
+        let text = data.message;
 
         // Bản secure trả về danh sách lý do khi mật khẩu yếu
         if (Array.isArray(data.errors) && data.errors.length > 0) {
-            message.textContent += ': ' + data.errors.join('; ');
+            text += ': ' + data.errors.join('; ');
         }
 
+        showMsg(text, response.ok ? 'ok' : 'err');
+
         if (response.ok) {
-            setTimeout(() => {
-                window.location.href = '/login.html';
-            }, 1000);
+            setTimeout(() => { window.location.href = '/login.html'; }, 1000);
         }
     } catch (error) {
-        message.style.color = 'red';
-        message.textContent = 'Không thể kết nối máy chủ';
+        showMsg('Không thể kết nối máy chủ', 'err');
     }
 });
 </script>
