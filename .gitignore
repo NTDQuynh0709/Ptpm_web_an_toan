@@ -9,6 +9,8 @@ npm-debug.log*
 
 # Log, dữ liệu chạy thử
 *.log
+app/logs/
+app/db/database.sqlite
 *.sqlite
 *.db
 
