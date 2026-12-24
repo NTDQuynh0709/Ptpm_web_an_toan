@@ -26,6 +26,8 @@ bantime  = 1h
 enabled  = true
 port     = http,https
 filter   = nodejs-login
+# Đọc log từ file: Ubuntu 24.04 mặc định đọc journal nên bỏ qua logpath
+backend  = auto
 # Chạy ứng dụng với LOG_FILE=/var/log/securelogin/app.log để log ghi đúng file này
 logpath  = /var/log/securelogin/app.log
 maxretry = 5
