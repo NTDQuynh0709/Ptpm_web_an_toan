@@ -101,6 +101,36 @@ khởi động lại ứng dụng (bộ đếm lưu trong bộ nhớ) hoặc ch�
 
 Lệnh Hydra: xem `attack/HYDRA.md`. Nginx, fail2ban, SSH: xem `config/`.
 
+## Kiểm chứng fail2ban đã chặn
+
+Sau khi tấn công vào bản an toàn, kiểm tra IP có bị ban chưa:
+
+```bash
+sudo fail2ban-client status nodejs-login
+```
+
+IP tấn công sẽ xuất hiện trong mục `Banned IP list`.
+
+Gỡ chặn một IP khi demo xong:
+
+```bash
+sudo fail2ban-client set nodejs-login unbanip <IP>
+```
+
+Lưu ý: file `jail.local` đang bỏ qua `127.0.0.1` bằng `ignoreip`, nên muốn thấy IP bị ban
+phải tấn công từ một máy khác trong mạng LAN, hoặc tạm bỏ dòng `ignoreip` để thử.
+
+## Ví dụ password spraying
+
+Repo đã có script `attack/spray.py` để thử từng mật khẩu phổ biến trên nhiều tài khoản:
+
+```bash
+cd attack
+python spray.py --url http://127.0.0.1:3000/secure/login --users users.txt --passwords common.txt
+```
+
+Trong đó `users.txt` có một tên đăng nhập trên mỗi dòng, còn `common.txt` có một mật khẩu phổ biến trên mỗi dòng.
+
 **Chỉ chạy tấn công trong mạng nội bộ của nhóm (localhost / mạng host-only), không tấn công hệ thống thật.**
 
 ## Thành viên
