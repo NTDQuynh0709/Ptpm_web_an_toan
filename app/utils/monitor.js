@@ -10,7 +10,7 @@ const EVENT = /^(LOGIN_[A-Z]+) ip=(\S+) user=(\S*)(?: reason=(\S+))?$/;
 
 /**
  * @param {object} deps
- * @param {object} deps.logger  logger thật: info(msg), warn(msg)
+ * @param {object} deps.logger  logger thật: info(msg), warn(msg), error(msg)
  * @param {object} deps.store   MemoryStore dùng chung với bruteGuard
  * @param {object} deps.limits  { maxPerIp, maxPerUser }
  * @param {number} [deps.maxEvents] số sự kiện gần nhất được giữ lại
@@ -38,6 +38,7 @@ function createMonitor({ logger, store, limits, maxEvents = 50 }) {
     logger: {
       info(message) { record(message); logger.info(message); },
       warn(message) { record(message); logger.warn(message); },
+      error(message) { record(message); logger.error(message); },
     },
     snapshot: () => ({
       startedAt,

@@ -87,8 +87,10 @@ function fill(id, rows, columns) {
 }
 
 const counterRow = (x) => [
-    x.name, `${x.count} / ${x.max}`,
-    x.locked ? { text: `🔒 Khóa, còn ${Math.ceil(x.ttl / 60)} phút`, className: 'locked' } : 'Đang theo dõi'
+    x.name, `${Math.min(x.count, x.max)} / ${x.max}`,
+    x.locked
+        ? { text: `🔒 Khóa ${x.count} lần, còn ${Math.ceil(x.ttl / 60)} phút`, className: 'locked' }
+        : 'Đang theo dõi'
 ];
 
 async function refresh() {
