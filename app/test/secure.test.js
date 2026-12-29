@@ -20,6 +20,7 @@ async function startApp() {
   const db = {
     async findUserByUsername(username) { return users.get(username) || null; },
     async createUser({ username, passwordHash }) {
+      if (users.has(username)) throw new Error('UNIQUE constraint failed: users.username');
       const id = nextId++;
       users.set(username, { id, username, passwordHash });
       return { id };
@@ -78,6 +79,12 @@ test('route secure', async (t) => {
 
     const dup = await app.post('/secure/register', { username: 'alice', password: PASSWORD });
     assert.equal(dup.status, 409);
+  });
+
+  await t.test('đăng ký trùng tên cùng lúc: một request thành công, còn lại trả 409', async () => {
+    const results = await Promise.all([1, 2, 3].map(() =>
+      app.post('/secure/register', { username: 'songsong', password: PASSWORD })));
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409]);
   });
 
   await t.test('sai mật khẩu và user không tồn tại trả cùng một thông báo', async () => {

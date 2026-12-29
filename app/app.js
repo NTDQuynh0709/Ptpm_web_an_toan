@@ -46,11 +46,29 @@ app.use('/vulnerable', require('./routes/vulnerable'));
 const db = require('./db');
 const logger = require('./utils/logger');
 const { MemoryStore } = require('./store/memoryStore');
-const { createBruteGuard } = require('./middleware/bruteGuard');
+const { createBruteGuard, DEFAULTS } = require('./middleware/bruteGuard');
+const { createCaptcha } = require('./middleware/captcha');
+const localOnly = require('./middleware/localOnly');
+const { createMonitor } = require('./utils/monitor');
 const { createSecureRouter } = require('./routes/secure');
 
-const guard = createBruteGuard({ store: new MemoryStore(), logger });
-app.use('/secure', createSecureRouter({ db, guard, logger }));
+// Số lần thử không cần CAPTCHA; 0 = tắt CAPTCHA
+const captchaAfter = Number(process.env.CAPTCHA_AFTER || 3);
+if (!Number.isInteger(captchaAfter) || captchaAfter < 0) {
+    throw new Error('CAPTCHA_AFTER phải là số nguyên không âm');
+}
+const captcha = captchaAfter > 0 ? createCaptcha({ threshold: captchaAfter }) : null;
+
+const store = new MemoryStore();
+const monitor = createMonitor({ logger, store, limits: DEFAULTS });
+const guard = createBruteGuard({ store, logger: monitor.logger });
+app.use('/secure', createSecureRouter({ db, guard, captcha, logger: monitor.logger }));
+
+// Dữ liệu cho trang giám sát /monitor.html, chỉ mở được từ chính máy chủ
+app.get('/api/monitor', localOnly, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(monitor.snapshot());
+});
 
 // 6. Phục vụ giao diện trong views
 app.use(express.static(path.join(__dirname, 'views')));
@@ -84,14 +102,8 @@ app.use((req, res) => {
     });
 });
 
-// 9. Xử lý lỗi server
-app.use((err, req, res, next) => {
-    console.error(err);
-
-    res.status(500).json({
-        message: 'Lỗi máy chủ'
-    });
-});
+// 9. Xử lý lỗi: request sai định dạng trả 4xx, lỗi của máy chủ trả 500
+app.use(require('./middleware/errorHandler'));
 
 // 10. Khởi chạy server
 const PORT = process.env.PORT || 3000;

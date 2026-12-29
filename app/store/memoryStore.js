@@ -74,6 +74,18 @@ class MemoryStore {
     this.entries.delete(key);
   }
 
+  /** Liệt kê các bộ đếm còn hạn theo tiền tố khóa (cho trang giám sát). */
+  list(prefix) {
+    const now = this.now();
+    const result = [];
+    for (const [key, entry] of this.entries) {
+      if (key.startsWith(prefix) && entry.expiresAt > now && entry.count > 0) {
+        result.push({ key, count: entry.count, ttl: Math.ceil((entry.expiresAt - now) / 1000) });
+      }
+    }
+    return result;
+  }
+
   /** Xóa các khóa đã hết hạn để bộ nhớ không phình to khi bị tấn công từ nhiều IP. */
   sweep() {
     const now = this.now();

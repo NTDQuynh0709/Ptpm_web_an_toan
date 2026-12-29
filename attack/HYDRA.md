@@ -28,6 +28,11 @@ hydra -l admin -P wordlists/sample-1000.txt 127.0.0.1 \
 ứng dụng trả về. Nếu ứng dụng dùng JSON, CSRF token hoặc cơ chế phản hồi khác, cần
 điều chỉnh cấu hình hoặc dùng script Python của project.
 
+> **Với bản secure có CAPTCHA:** sau 3 lần thử, ứng dụng trả HTTP `403` (đòi CAPTCHA)
+> rồi `429` (chặn theo IP). Hydra sẽ dừng rất sớm — đây chính là dấu hiệu phòng thủ
+> hoạt động, không phải lỗi cấu hình. Muốn đo brute-force "sạch" để so sánh, tắt
+> CAPTCHA bằng `CAPTCHA_AFTER=0` khi chạy ứng dụng.
+
 ## 2. Kiểm thử SSH trên máy ảo Ubuntu của nhóm
 
 Chỉ dùng tài khoản demo trên máy ảo Ubuntu host-only/private mà nhóm quản lý.

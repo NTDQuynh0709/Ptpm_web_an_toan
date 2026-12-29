@@ -104,6 +104,15 @@
         button:hover { box-shadow: 0 10px 26px rgba(79, 70, 229, .4); }
         button:active { transform: translateY(1px); }
 
+        [hidden] { display: none !important; }
+        .captcha { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+        .captcha img { border: 1px solid #cbd5e1; border-radius: 10px; }
+        button.reload {
+            width: auto; margin: 0; padding: 9px 14px;
+            background: #fff; color: var(--primary);
+            border: 1px solid #cbd5e1; box-shadow: none; font-size: 14px;
+        }
+
         .hint {
             margin-top: 8px;
             font-size: 12.5px;
@@ -156,6 +165,15 @@
         <label>Mật khẩu</label>
         <input type="password" id="password" required placeholder="Nhập mật khẩu" autocomplete="current-password">
 
+        <div id="captchaBox" hidden>
+            <label for="captchaAnswer">Nhập 5 chữ số trong hình</label>
+            <div class="captcha">
+                <img id="captchaImg" alt="Mã CAPTCHA gồm 5 chữ số" width="170" height="56">
+                <button type="button" id="captchaReload" class="reload">Đổi mã</button>
+            </div>
+            <input type="text" id="captchaAnswer" inputmode="numeric" maxlength="5" autocomplete="off">
+        </div>
+
         <button type="submit">Đăng nhập</button>
         <p class="hint" id="modeHint">Chế độ <b>Secure</b> giới hạn số lần thử để chặn tấn công dò mật khẩu.</p>
     </form>
@@ -176,6 +194,31 @@ modeEl.addEventListener('change', () => {
         : 'Chế độ <b>Vulnerable</b> không có bảo vệ — dùng để minh họa tấn công.';
 });
 
+// CAPTCHA của bản secure: chỉ hiện khi máy chủ yêu cầu
+const captchaBox = document.getElementById('captchaBox');
+const captchaAnswer = document.getElementById('captchaAnswer');
+let captchaId = null;
+
+function hideCaptcha() {
+    captchaId = null;
+    captchaBox.hidden = true;
+}
+async function loadCaptcha() {
+    captchaAnswer.value = '';
+    try {
+        const res = await fetch('/secure/captcha', { cache: 'no-store' });
+        if (!res.ok) throw new Error();
+        const { id, svg } = await res.json();
+        captchaId = id;
+        document.getElementById('captchaImg').src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+        captchaBox.hidden = false;
+    } catch {
+        showMsg('Không tải được mã CAPTCHA', 'err');
+    }
+}
+document.getElementById('captchaReload').addEventListener('click', loadCaptcha);
+modeEl.addEventListener('change', hideCaptcha);
+
 function showMsg(text, type) {
     const m = document.getElementById('message');
     m.textContent = text;
@@ -194,7 +237,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify(captchaId
+                ? { username, password, captchaId, captchaAnswer: captchaAnswer.value }
+                : { username, password })
         });
 
         const data = await response.json();
@@ -206,6 +251,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             setTimeout(() => { window.location.href = '/profile.html'; }, 500);
         } else if (response.status === 429) {
             // Bị chặn vì thử quá nhiều lần (bản secure)
+            hideCaptcha();
             let text = data.message;
             if (data.retryAfter) {
                 const minutes = Math.ceil(data.retryAfter / 60);
@@ -214,6 +260,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             showMsg('🛡️ ' + text, 'warn');
         } else {
             showMsg(data.message, 'err');
+            if (data.captchaRequired) await loadCaptcha();
+            else hideCaptcha();
         }
     } catch (error) {
         showMsg('Không thể kết nối máy chủ', 'err');

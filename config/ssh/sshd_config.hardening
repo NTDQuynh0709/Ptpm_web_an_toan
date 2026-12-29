@@ -5,7 +5,7 @@
 # CẢNH BÁO: tạo và thử đăng nhập bằng SSH key TRƯỚC khi tắt PasswordAuthentication,
 # nếu không sẽ tự khóa mình khỏi máy chủ.
 #
-# Khi demo kịch bản 3 (Hydra tấn công SSH để fail2ban chặn), tạm để
+# Khi demo tấn công SSH bằng Hydra, tạm để
 # PasswordAuthentication yes; sau đó bật cấu hình này để so sánh.
 
 # Không cho đăng nhập trực tiếp bằng root: kẻ tấn công không dò được tài khoản quyền cao nhất

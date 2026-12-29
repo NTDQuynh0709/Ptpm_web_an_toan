@@ -6,13 +6,14 @@
  *
  * So với bản vulnerable:
  *  - Có middleware bruteGuard giới hạn số lần thử (429 + Retry-After).
+ *  - Yêu cầu CAPTCHA sau vài lần thử (middleware/captcha.js).
  *  - Mật khẩu băm bằng bcrypt, không lưu plaintext.
  *  - Một thông báo lỗi chung cho mọi trường hợp sai → không dò được username.
  *  - Luôn chạy bcrypt.compare (kể cả khi user không tồn tại) → thời gian phản hồi
  *    như nhau, không dò username qua thời gian (timing attack).
  *  - Kiểm tra kiểu và độ dài dữ liệu đầu vào.
  *  - Đổi session ID sau khi đăng nhập (chống session fixation).
- *  - Ghi log LOGIN_FAILED / LOGIN_SUCCESS cho fail2ban và giám sát.
+ *  - Ghi log LOGIN_FAILED / LOGIN_SUCCESS để phát hiện và giám sát tấn công.
  *
  * Phụ thuộc truyền vào (do các phần khác của dự án cung cấp):
  *  - db:     findUserByUsername(username) -> { id, username, passwordHash } | null
@@ -60,15 +61,29 @@ const isText = (value, maxLength) =>
  * @param {object} deps
  * @param {object} deps.db
  * @param {object} deps.guard
+ * @param {object} [deps.captcha]     kết quả của createCaptcha(...); bỏ trống = không dùng CAPTCHA
  * @param {object} [deps.logger]      mặc định console
  * @param {number} [deps.bcryptCost]  mặc định 12
  */
-function createSecureRouter({ db, guard, logger = console, bcryptCost = 12 } = {}) {
+function createSecureRouter({ db, guard, captcha = null, logger = console, bcryptCost = 12 } = {}) {
   if (!db || !guard) throw new Error('createSecureRouter: cần db và guard');
 
   const router = express.Router();
   // Hash giả cùng cost với hash thật, dùng khi user không tồn tại để thời gian xử lý như nhau.
   const dummyHash = bcrypt.hashSync('dummy-password-for-equal-timing', bcryptCost);
+
+  if (captcha) {
+    router.get('/captcha', (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      res.json(captcha.issue());
+    });
+  }
+
+  /** Báo giao diện hiện CAPTCHA cho lần thử kế tiếp. */
+  const loginError = (req) => ({
+    message: GENERIC_LOGIN_ERROR,
+    ...(captcha && captcha.isRequiredNext(req.bruteGuard) ? { captchaRequired: true } : {}),
+  });
 
   router.post('/login', guard.middleware, async (req, res, next) => {
     try {
@@ -76,9 +91,18 @@ function createSecureRouter({ db, guard, logger = console, bcryptCost = 12 } = {
       const ip = sanitizeForLog(req.bruteGuard.ip);
       const logUser = sanitizeForLog(normalizeUsername(username));
 
+      if (captcha && captcha.isRequired(req.bruteGuard)) {
+        const { captchaId, captchaAnswer } = req.body || {};
+        if (!captcha.verify(captchaId, captchaAnswer)) {
+          await guard.refundUser(req);
+          logger.warn(`LOGIN_CAPTCHA ip=${ip} user=${logUser} reason=${captchaId ? 'wrong' : 'missing'}`);
+          return res.status(403).json({ message: 'Vui lòng nhập đúng mã CAPTCHA', captchaRequired: true });
+        }
+      }
+
       if (!isText(username, 100) || !isText(password, 200)) {
         logger.warn(`LOGIN_FAILED ip=${ip} user=${logUser} reason=invalid_input`);
-        return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
+        return res.status(401).json(loginError(req));
       }
 
       const user = await db.findUserByUsername(normalizeUsername(username));
@@ -86,7 +110,7 @@ function createSecureRouter({ db, guard, logger = console, bcryptCost = 12 } = {
 
       if (!user || !passwordOk) {
         logger.warn(`LOGIN_FAILED ip=${ip} user=${logUser}`);
-        return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
+        return res.status(401).json(loginError(req));
       }
 
       await guard.onSuccess(req);
@@ -130,7 +154,17 @@ function createSecureRouter({ db, guard, logger = console, bcryptCost = 12 } = {
       }
 
       const passwordHash = await bcrypt.hash(password, bcryptCost);
-      const created = await db.createUser({ username: name, passwordHash });
+      let created;
+      try {
+        created = await db.createUser({ username: name, passwordHash });
+      } catch (err) {
+        // Hai request cùng tên có thể cùng qua bước kiểm tra ở trên trong lúc chờ bcrypt;
+        // ràng buộc UNIQUE của CSDL chặn request đến sau.
+        if (await db.findUserByUsername(name)) {
+          return res.status(409).json({ message: 'Tên đăng nhập đã tồn tại' });
+        }
+        throw err;
+      }
       logger.info(`REGISTER ip=${sanitizeForLog(req.ip)} user=${sanitizeForLog(name)}`);
       return res.status(201).json({ message: 'Đăng ký thành công', user: { id: created.id, username: name } });
     } catch (err) {

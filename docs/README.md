@@ -15,7 +15,7 @@
 | Chương 2. Cơ sở lý thuyết | Nhung |
 | Chương 3. Môi trường và ứng dụng demo | Quỳnh |
 | Chương 4.1. Custom middleware | Linh |
-| Chương 4.2. Fail2ban | Quỳnh |
+| Chương 4.2. Nginx và cấu hình SSH | Quỳnh |
 | Chương 5. Kịch bản tấn công và kết quả | Nhung |
 | Chương 6. Kết luận và hướng phát triển | Linh |
 | Ghép báo cáo, định dạng | Linh |

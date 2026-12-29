@@ -113,6 +113,7 @@ def run_endpoint(name, url, username, passwords, timeout, threads):
     processed = len(statuses)
     blocked = sum(1 for x in statuses if x == 429)
     # Request thật sự được kiểm tra mật khẩu (đúng hoặc sai), không tính request bị chặn
+    # 403 (bản secure đòi CAPTCHA) không tính là "đã kiểm tra mật khẩu".
     checked = sum(1 for x in statuses if x in (200, 401))
 
     return {

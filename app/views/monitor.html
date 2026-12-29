@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giám sát tấn công | SecureLogin</title>
+    <style>
+        :root { --ink: #1e293b; --muted: #64748b; --line: #e2e8f0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 20px; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: var(--ink); background: #f8fafc; }
+        main { max-width: 1080px; margin: 0 auto; }
+        h1 { font-size: 24px; margin: 0 0 4px; }
+        h2 { font-size: 16px; margin: 0 0 12px; }
+        .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+        .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+        .tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+        .two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+        .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; overflow-x: auto; }
+        .tile span { color: var(--muted); font-size: 14px; }
+        .tile strong { display: block; font-size: 32px; margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { text-align: left; color: var(--muted); font-weight: 600; }
+        th, td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+        tr:last-child td { border-bottom: 0; }
+        .empty { color: var(--muted); }
+        .locked { color: #b91c1c; font-weight: 600; }
+        .error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Giám sát tấn công đăng nhập</h1>
+    <p class="sub">Theo dõi bản Secure, tự cập nhật mỗi 2 giây. <span id="since"></span></p>
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section class="grid tiles">
+        <div class="card tile"><span>Đăng nhập sai</span><strong id="LOGIN_FAILED">0</strong></div>
+        <div class="card tile"><span>Bị chặn (429)</span><strong id="LOGIN_BLOCKED">0</strong></div>
+        <div class="card tile"><span>Thiếu hoặc sai CAPTCHA</span><strong id="LOGIN_CAPTCHA">0</strong></div>
+        <div class="card tile"><span>Đăng nhập thành công</span><strong id="LOGIN_SUCCESS">0</strong></div>
+    </section>
+
+    <section class="grid two">
+        <div class="card"><h2>Theo địa chỉ IP</h2>
+            <table><thead><tr><th>IP</th><th>Số lần thử</th><th>Trạng thái</th></tr></thead><tbody id="ips"></tbody></table></div>
+        <div class="card"><h2>Theo tài khoản</h2>
+            <table><thead><tr><th>Tài khoản</th><th>Số lần thử</th><th>Trạng thái</th></tr></thead><tbody id="users"></tbody></table></div>
+    </section>
+
+    <section class="card"><h2>Sự kiện gần nhất</h2>
+        <table><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>IP</th><th>Tài khoản</th><th>Lý do</th></tr></thead><tbody id="events"></tbody></table></section>
+</main>
+
+<script>
+const EVENT_NAMES = {
+    LOGIN_FAILED: 'Đăng nhập sai', LOGIN_BLOCKED: 'Bị chặn',
+    LOGIN_CAPTCHA: 'Chưa qua CAPTCHA', LOGIN_SUCCESS: 'Thành công'
+};
+const REASONS = {
+    ip: 'IP vượt giới hạn', user: 'Tài khoản vượt giới hạn',
+    invalid_input: 'Dữ liệu không hợp lệ', missing: 'Thiếu mã', wrong: 'Sai mã hoặc hết hạn'
+};
+const $ = (id) => document.getElementById(id);
+
+// Tên đăng nhập do người gửi nhập vào: chỉ gán bằng textContent để không bị XSS.
+function fill(id, rows, columns) {
+    const body = $(id);
+    body.replaceChildren(...rows.map((cells) => {
+        const tr = document.createElement('tr');
+        for (const cell of cells) {
+            const td = document.createElement('td');
+            td.textContent = cell.text ?? cell;
+            if (cell.className) td.className = cell.className;
+            tr.append(td);
+        }
+        return tr;
+    }));
+    if (!rows.length) {
+        const td = document.createElement('td');
+        td.colSpan = columns;
+        td.className = 'empty';
+        td.textContent = 'Chưa có dữ liệu';
+        const tr = document.createElement('tr');
+        tr.append(td);
+        body.append(tr);
+    }
+}
+
+const counterRow = (x) => [
+    x.name, `${x.count} / ${x.max}`,
+    x.locked ? { text: `🔒 Khóa, còn ${Math.ceil(x.ttl / 60)} phút`, className: 'locked' } : 'Đang theo dõi'
+];
+
+async function refresh() {
+    try {
+        const res = await fetch('/api/monitor', { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        $('error').hidden = true;
+        $('since').textContent = `Tính từ ${new Date(data.startedAt).toLocaleString('vi-VN')}.`;
+        for (const [type, count] of Object.entries(data.totals)) $(type).textContent = count;
+        fill('ips', data.ips.map(counterRow), 3);
+        fill('users', data.users.map(counterRow), 3);
+        fill('events', data.events.map((e) => [
+            new Date(e.time).toLocaleTimeString('vi-VN'), EVENT_NAMES[e.type] || e.type,
+            e.ip, e.user || '-', REASONS[e.reason] || e.reason || ''
+        ]), 5);
+    } catch (err) {
+        $('error').textContent = `Không cập nhật được: ${err.message}`;
+        $('error').hidden = false;
+    }
+    setTimeout(refresh, 2000);
+}
+refresh();
+</script>
+</body>
+</html>

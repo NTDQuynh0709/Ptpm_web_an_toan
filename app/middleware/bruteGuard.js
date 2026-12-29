@@ -47,7 +47,7 @@ function normalizeUsername(value) {
 
 /**
  * Làm sạch giá trị trước khi ghi log: bỏ xuống dòng, khoảng trắng, ký tự điều khiển.
- * Tránh kẻ tấn công chèn dòng log giả (log injection) để đánh lừa fail2ban.
+ * Tránh kẻ tấn công chèn dòng log giả (log injection) làm sai lệch việc giám sát.
  */
 function sanitizeForLog(value) {
   return String(value).replace(/[\s\u0000-\u001f\u007f]/g, '_').slice(0, 100) || '-';
@@ -61,7 +61,7 @@ function sanitizeForLog(value) {
  * @param {Function} [options.sleep]    hàm chờ (ms) – thay được khi kiểm thử
  * @param {number}   [options.maxPerIp] [options.maxPerUser] [options.windowSec]
  *                   [options.baseDelayMs] [options.maxDelayMs]  xem DEFAULTS
- * @returns {{ middleware: Function, onSuccess: Function, options: object }}
+ * @returns {{ middleware: Function, onSuccess: Function, refundUser: Function, options: object }}
  */
 function createBruteGuard(options = {}) {
   const opts = { ...DEFAULTS, ...options };
@@ -105,6 +105,10 @@ function createBruteGuard(options = {}) {
         if (userCount > opts.maxPerUser) return await block(res, keys, 'user', keys.userKey);
       }
 
+      // Cho bước sau (CAPTCHA) biết đây là lần thử thứ mấy
+      keys.ipCount = ipCount;
+      keys.userCount = userCount;
+
       const delay = computeDelay(Math.max(ipCount, userCount) - 1, opts.baseDelayMs, opts.maxDelayMs);
       if (delay > 0) await sleep(delay);
       return next();
@@ -120,7 +124,17 @@ function createBruteGuard(options = {}) {
     if (keys.userKey) await store.reset(keys.userKey);
   }
 
-  return { middleware, onSuccess, options: opts };
+  /**
+   * Trả lại lượt cho TÀI KHOẢN khi request chưa qua CAPTCHA (mật khẩu chưa được kiểm tra).
+   * Nhờ vậy bot không giải CAPTCHA thì không khóa được tài khoản người khác.
+   * Lượt của IP vẫn bị tính.
+   */
+  async function refundUser(req) {
+    const { userKey } = req.bruteGuard || keysOf(req);
+    if (userKey) await store.decr(userKey);
+  }
+
+  return { middleware, onSuccess, refundUser, options: opts };
 }
 
 module.exports = {

@@ -92,7 +92,8 @@ def main():
             if status == 200:
                 found = password
                 break
-            if status not in (401,):
+            # 403 = bản secure đòi CAPTCHA (phòng thủ hoạt động), không phải lỗi.
+            if status not in (401, 403):
                 print(f"[!] HTTP {status}: {body[:200]}")
                 if status == 0:
                     break
@@ -108,7 +109,7 @@ def main():
                     blocked += 1
                 elif status == 200 and found is None:
                     found = password
-                elif status not in (200, 401):
+                elif status not in (200, 401, 403):
                     print(f"[!] HTTP {status}: {body[:200]}")
         # Đa luồng có thể gửi nhiều yêu cầu trước khi nhận được kết quả.
     elapsed = time.perf_counter() - start

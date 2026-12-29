@@ -81,7 +81,9 @@ def main():
                 break
             if status == 200:
                 print(f"[THÀNH CÔNG] username={user}, password={password}")
-            elif status not in (401,):
+            # 403: bản secure yêu cầu CAPTCHA sau vài lần thử. Script không giải
+            # CAPTCHA nên coi 403 là một lần thử bị chặn bình thường, không phải lỗi.
+            elif status not in (401, 403):
                 print(f"[!] Request #{total}: HTTP {status}")
                 if status == 0:
                     stop = True
