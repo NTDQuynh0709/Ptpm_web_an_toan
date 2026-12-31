@@ -4,8 +4,8 @@
   "private": true,
   "description": "Demo phát hiện và ngăn chặn tấn công brute-force",
   "scripts": {
-    "start": "node app.js",
-    "seed": "node db/seed.js",
+    "start": "node --disable-warning=ExperimentalWarning app.js",
+    "seed": "node --disable-warning=ExperimentalWarning db/seed.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

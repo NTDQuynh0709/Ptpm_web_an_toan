@@ -19,6 +19,10 @@ if (trustProxy > 0) {
     app.set('trust proxy', trustProxy);
 }
 
+// Không lộ công nghệ máy chủ và đặt security header cho mọi phản hồi
+app.disable('x-powered-by');
+app.use(require('./middleware/securityHeaders'));
+
 // 2. Middleware xử lý dữ liệu
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));

@@ -39,6 +39,7 @@ Bộ kiểm thử dùng `node:test` có sẵn trong Node.js, gồm:
 | `test/memoryStore.test.js` | Bộ đếm có thời hạn: tăng, giảm, hết hạn, dọn khóa cũ |
 | `test/bruteGuard.test.js` | Chặn sau 5 lần/IP và 10 lần/tài khoản, độ trễ tăng dần, password spraying, tấn công phân tán, người dùng thật không bị chặn nhầm |
 | `test/secure.test.js` | Đăng ký với mật khẩu mạnh, băm bcrypt, thông báo lỗi chung, 20 request song song chỉ 5 request được xử lý, chống chèn dòng log giả, đổi session ID sau khi đăng nhập |
+| `test/securityHeaders.test.js` | Đặt đủ security header (CSP, X-Frame-Options...), bỏ `X-Powered-By` |
 | `test/captcha.test.js` | CAPTCHA (dùng một lần, hết hạn, bắt buộc từ lần thứ 4), trang giám sát và giới hạn chỉ mở từ máy chủ |
 | `test/errorHandler.test.js` | JSON sai định dạng trả 400, lỗi máy chủ trả 500 không lộ chi tiết |
 | `test/logger.test.js` | Định dạng dòng log |
@@ -71,7 +72,12 @@ npm start
 | Đường dẫn | Phiên bản | Đặc điểm |
 |---|---|---|
 | `POST /vulnerable/login` | Có lỗ hổng | Không giới hạn số lần thử, báo riêng “User không tồn tại” / “Sai mật khẩu”, mật khẩu plaintext |
-| `POST /secure/login` | An toàn | Middleware `bruteGuard` (5 lần/IP, 10 lần/tài khoản trong 15 phút, trả 429 + `Retry-After`), CAPTCHA sau 3 lần thử, bcrypt, thông báo lỗi chung |
+| `POST /secure/login` | An toàn | Middleware `bruteGuard` (5 lần/IP, 10 lần/tài khoản trong 15 phút, trả 429 + `Retry-After`), CAPTCHA sau 3 lần thử, bcrypt, thông báo lỗi chung, security header (CSP, chống clickjacking) |
+
+> **Về CSRF:** không thêm CSRF token cho `/secure/login` và `/vulnerable/login` vì các
+> công cụ tấn công (Hydra, script Python) không gửi token/Origin — nếu chặn theo CSRF
+> thì sẽ chặn luôn phần demo brute-force, làm sai mục tiêu đề tài. Form đăng nhập vốn
+> ít rủi ro CSRF; app đã có cookie `sameSite=lax`, chỉ nhận JSON và đặt `frame-ancestors 'none'`.
 
 Thử nhanh bằng `curl`:
 
